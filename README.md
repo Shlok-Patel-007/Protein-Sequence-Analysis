@@ -1,34 +1,62 @@
 # Protein Sequence Analysis Using Python
 
-## Overview
-This project performs a computational analysis of protein sequences to study
-sequence length variation and amino acid composition using Python.
+## 1. Project Overview
 
-## Research Objective
-To understand how protein sequences differ in length and amino acid distribution
-and how computational tools can be used to analyze biological data.
+This project implements a Python-based bioinformatics pipeline for analysing protein sequences stored in FASTA format. It examines sequence length variation and amino acid composition to identify basic patterns in protein structure at the primary sequence level.
 
-## Data
-Protein sequences in FASTA format representing different biological proteins.
-The workflow is directly applicable to large-scale datasets such as UniProt.
+Using Python's built-in data structures and Matplotlib, the pipeline parses FASTA files, calculates protein lengths, determines amino acid frequencies, and generates visual representations of amino acid distributions.
 
-## Methodology
-- Parsed FASTA-formatted protein sequences
-- Computed sequence lengths
-- Calculated amino acid frequency distribution
-- Visualized results using matplotlib
+## 2. Dataset
 
-## Results
-- Protein lengths vary significantly depending on biological function
-- Certain amino acids occur more frequently across proteins
-- Computational analysis reveals patterns useful for biological interpretation
+The project uses a sample FASTA dataset (`sequences.fasta`) containing three protein sequences:
 
-## Tools Used
-- Python
-- matplotlib
-- Standard data structures (Counter)
+| Protein | Description |
+| :--- | :--- |
+| **Hemoglobin Subunit Alpha** | Alpha subunit of haemoglobin, involved in oxygen transport. |
+| **Cytochrome C** | A haem-containing protein involved in electron transport. |
+| **Keratin Fragment** | A fragment of a structural protein associated with cellular and tissue integrity. |
 
-## Conclusion
-This project demonstrates the use of computational techniques to analyze
-biological data and highlights the role of programming in modern life science
-research.
+> **Note:** The supplied sequences are a small illustrative dataset and should not be treated as a representative sample of the proteome. Larger sequence collections can be obtained from [UniProt](https://www.uniprot.org/).
+
+## 3. Methodology
+
+1. **FASTA File Parsing (`read_fasta`)**: Reads `sequences.fasta`, extracts protein identifiers and amino acid sequences, and joins multi-line sequence records into continuous strings.
+2. **Protein Length Analysis (`analyze_sequences`)**: Computes the residue count $L_i$ for each protein sequence.
+3. **Amino Acid Frequency Analysis**: Uses `collections.Counter` to compute total residue frequencies $F(a)$ across all proteins and identifies the five most common amino acids.
+4. **Data Visualization (`plot_amino_acid_distribution`)**: Generates a bar chart of amino acid frequencies using Matplotlib and saves it to `results/amino_acid_distribution.png`.
+
+## 4. Project Structure
+
+```text
+protein-sequence-analysis/
+├── sequences.fasta
+├── main.py
+├── results/
+│   └── amino_acid_distribution.png
+├── README.md
+└── requirements.txt
+```
+
+## 5. Running the Project
+
+### Prerequisites
+
+- Python 3.x
+- Matplotlib
+
+### Installation
+
+```bash
+pip install -r requirements.txt
+```
+
+### Execution
+
+```bash
+python main.py
+```
+
+## 6. Expected Outputs
+
+- **Console output**: Individual protein sequence lengths, the five most frequent amino acids, and complete amino acid frequency counts.
+- **Visualization**: Bar chart saved at `results/amino_acid_distribution.png`.
