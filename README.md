@@ -20,10 +20,10 @@ The project uses a sample FASTA dataset (`sequences.fasta`) containing three pro
 
 ## 3. Methodology
 
-1. **FASTA File Parsing (`read_fasta`)**: Reads `sequences.fasta`, extracts protein identifiers and amino acid sequences, and joins multi-line sequence records into continuous strings.
+1. **FASTA File Parsing & Validation (`read_fasta`)**: Reads `sequences.fasta`, extracts protein identifiers, normalizes sequences (uppercase, whitespace removed), rejects empty FASTA files/headers/sequences and invalid amino acid characters, and joins multi-line records into continuous strings.
 2. **Protein Length Analysis (`analyze_sequences`)**: Computes the residue count $L_i$ for each protein sequence.
-3. **Amino Acid Frequency Analysis**: Uses `collections.Counter` to compute total residue frequencies $F(a)$ across all proteins and identifies the five most common amino acids.
-4. **Data Visualization (`plot_amino_acid_distribution`)**: Generates a bar chart of amino acid frequencies using Matplotlib and saves it to `results/amino_acid_distribution.png`.
+3. **Amino Acid Frequency Analysis**: Uses `collections.Counter` to compute frequencies $F(a)$ across all proteins while distinguishing the 20 standard amino acids (`A`–`Y`) from ambiguous IUPAC symbols (`B`, `X`, `Z`, `J`), and identifies the five most common standard amino acids.
+4. **Data Visualization (`plot_amino_acid_distribution`)**: Generates an alphabetically ordered bar chart of amino acid frequencies using Matplotlib for reproducible cross-dataset comparison and saves it to `results/amino_acid_distribution.png`.
 
 ## 4. Project Structure
 
