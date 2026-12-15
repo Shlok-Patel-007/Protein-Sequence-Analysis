@@ -7,11 +7,12 @@ summaries, and saves an alphabetically ordered bar chart to
 results/amino_acid_distribution.png.
 """
 
+import argparse
 from collections import Counter
 import csv
 from dataclasses import dataclass
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -315,22 +316,53 @@ def print_summary(
     print("=" * 64)
 
 
-def main() -> None:
-    """Run the FASTA protein sequence analysis pipeline."""
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    """Parse command-line options for the protein sequence analysis pipeline."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    fasta_path = os.path.join(base_dir, "sequences.fasta")
-    output_path = os.path.join(base_dir, "results", "amino_acid_distribution.png")
-    csv_path = os.path.join(base_dir, "results", "amino_acid_summary.csv")
+    parser = argparse.ArgumentParser(
+        description="Analyse protein sequence lengths and amino acid composition from a FASTA file."
+    )
+    parser.add_argument(
+        "-i",
+        "--input",
+        default=os.path.join(base_dir, "sequences.fasta"),
+        help="Path to the input FASTA file (default: sequences.fasta).",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        default=os.path.join(base_dir, "results", "amino_acid_distribution.png"),
+        help="Path to save the amino acid distribution bar chart.",
+    )
+    parser.add_argument(
+        "-c",
+        "--csv",
+        default=os.path.join(base_dir, "results", "amino_acid_summary.csv"),
+        help="Path to save the amino acid frequency CSV summary.",
+    )
+    parser.add_argument(
+        "-n",
+        "--top-n",
+        type=int,
+        default=5,
+        help="Number of most frequent standard amino acids to report (default: 5).",
+    )
+    return parser.parse_args(argv)
 
-    sequences = read_fasta(fasta_path)
-    result = analyze_sequences(sequences)
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    """Run the FASTA protein sequence analysis pipeline."""
+    args = parse_args(argv)
+
+    sequences = read_fasta(args.input)
+    result = analyze_sequences(sequences, top_n=args.top_n)
     plot_amino_acid_distribution(
         result.standard_counts,
         result.ambiguous_counts,
-        output_path,
+        args.output,
     )
-    export_frequency_csv(result, csv_path)
-    print_summary(result, output_path, csv_path)
+    export_frequency_csv(result, args.csv)
+    print_summary(result, args.output, args.csv)
 
 
 if __name__ == "__main__":
