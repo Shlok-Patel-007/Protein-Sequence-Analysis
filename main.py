@@ -47,6 +47,12 @@ class AnalysisResult:
     def total_ambiguous(self) -> int:
         return sum(self.ambiguous_counts.values())
 
+    @property
+    def length_stats(self) -> Tuple[int, int, float]:
+        """Return (min_length, max_length, mean_length) across analysed proteins."""
+        values = list(self.lengths.values())
+        return min(values), max(values), sum(values) / len(values)
+
 
 def normalize_sequence(raw_sequence: str) -> str:
     """Remove all whitespace and convert an amino acid sequence to uppercase."""
@@ -250,8 +256,11 @@ def print_summary(result: AnalysisResult, output_path: str) -> None:
 
     print("\n1. Protein Sequence Lengths:")
     for protein_id, length in result.lengths.items():
-        print(f"   - {protein_id}: {length} amino acids")
+        share = (length / result.total_residues * 100) if result.total_residues else 0.0
+        print(f"   - {protein_id}: {length} amino acids ({share:.2f}%)")
+    min_len, max_len, mean_len = result.length_stats
     print(f"   Total sequences analysed: {len(result.lengths)}")
+    print(f"   Length range: min={min_len}, max={max_len}, mean={mean_len:.2f}")
     print(
         f"   Total residues: {result.total_residues} "
         f"(standard: {result.total_standard}, ambiguous: {result.total_ambiguous})"
