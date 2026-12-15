@@ -8,6 +8,7 @@ results/amino_acid_distribution.png.
 """
 
 from collections import Counter
+import csv
 from dataclasses import dataclass
 import os
 from typing import Dict, List, Optional, Tuple
@@ -248,7 +249,33 @@ def plot_amino_acid_distribution(
     plt.close(fig)
 
 
-def print_summary(result: AnalysisResult, output_path: str) -> None:
+def export_frequency_csv(result: AnalysisResult, csv_path: str) -> None:
+    """Export standard and ambiguous amino acid counts to a CSV file."""
+    output_dir = os.path.dirname(csv_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+    total_residues = result.total_residues
+    with open(csv_path, "w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow(["amino_acid", "category", "count", "percentage_of_total"])
+
+        for aa in sorted(STANDARD_AMINO_ACIDS):
+            count = result.standard_counts.get(aa, 0)
+            pct = (count / total_residues * 100) if total_residues else 0.0
+            writer.writerow([aa, "standard", count, f"{pct:.2f}"])
+
+        for sym in sorted(result.ambiguous_counts):
+            count = result.ambiguous_counts[sym]
+            pct = (count / total_residues * 100) if total_residues else 0.0
+            writer.writerow([sym, "ambiguous", count, f"{pct:.2f}"])
+
+
+def print_summary(
+    result: AnalysisResult,
+    output_path: str,
+    csv_path: Optional[str] = None,
+) -> None:
     """Display numerical analysis results in the console."""
     print("=" * 64)
     print("Protein Sequence Analysis Summary")
@@ -283,6 +310,8 @@ def print_summary(result: AnalysisResult, output_path: str) -> None:
         print("   None detected.")
 
     print(f"\n5. Visualization saved to: {output_path}")
+    if csv_path:
+        print(f"6. CSV summary saved to: {csv_path}")
     print("=" * 64)
 
 
@@ -291,6 +320,7 @@ def main() -> None:
     base_dir = os.path.dirname(os.path.abspath(__file__))
     fasta_path = os.path.join(base_dir, "sequences.fasta")
     output_path = os.path.join(base_dir, "results", "amino_acid_distribution.png")
+    csv_path = os.path.join(base_dir, "results", "amino_acid_summary.csv")
 
     sequences = read_fasta(fasta_path)
     result = analyze_sequences(sequences)
@@ -299,7 +329,8 @@ def main() -> None:
         result.ambiguous_counts,
         output_path,
     )
-    print_summary(result, output_path)
+    export_frequency_csv(result, csv_path)
+    print_summary(result, output_path, csv_path)
 
 
 if __name__ == "__main__":
