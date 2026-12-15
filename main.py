@@ -8,6 +8,7 @@ results/amino_acid_distribution.png.
 """
 
 from collections import Counter
+from dataclasses import dataclass
 import os
 from typing import Dict, List, Optional, Tuple
 
@@ -23,6 +24,28 @@ STANDARD_AMINO_ACIDS = frozenset("ACDEFGHIKLMNPQRSTVWY")
 AMBIGUOUS_AMINO_ACIDS = frozenset("BXZJ")
 
 VALID_AMINO_ACIDS = STANDARD_AMINO_ACIDS | AMBIGUOUS_AMINO_ACIDS
+
+
+@dataclass(frozen=True)
+class AnalysisResult:
+    """Structured output from analysing a collection of protein sequences."""
+
+    lengths: Dict[str, int]
+    standard_counts: Counter
+    ambiguous_counts: Counter
+    top_residues: List[Tuple[str, int]]
+
+    @property
+    def total_residues(self) -> int:
+        return sum(self.lengths.values())
+
+    @property
+    def total_standard(self) -> int:
+        return sum(self.standard_counts.values())
+
+    @property
+    def total_ambiguous(self) -> int:
+        return sum(self.ambiguous_counts.values())
 
 
 def normalize_sequence(raw_sequence: str) -> str:
@@ -103,10 +126,13 @@ def read_fasta(file_path: str) -> Dict[str, str]:
 
 def analyze_sequences(
     sequences: Dict[str, str],
-) -> Tuple[Dict[str, int], Counter, Counter, List[Tuple[str, int]]]:
-    """Compute per-protein lengths, standard/ambiguous counts, and top 5 residues."""
+    top_n: int = 5,
+) -> AnalysisResult:
+    """Compute per-protein lengths, standard/ambiguous counts, and top residues."""
     if not sequences:
         raise ValueError("Cannot analyse an empty sequence collection.")
+    if top_n < 1:
+        raise ValueError("top_n must be at least 1.")
 
     lengths: Dict[str, int] = {}
     standard_counts: Counter = Counter()
@@ -127,12 +153,17 @@ def analyze_sequences(
                 ambiguous_counts[residue] += 1
 
     # Deterministic tie-breaking: highest frequency first, then alphabetical
-    top_five = sorted(
+    top_residues = sorted(
         standard_counts.items(),
         key=lambda item: (-item[1], item[0]),
-    )[:5]
+    )[:top_n]
 
-    return lengths, standard_counts, ambiguous_counts, top_five
+    return AnalysisResult(
+        lengths=lengths,
+        standard_counts=standard_counts,
+        ambiguous_counts=ambiguous_counts,
+        top_residues=top_residues,
+    )
 
 
 def plot_amino_acid_distribution(
@@ -211,42 +242,34 @@ def plot_amino_acid_distribution(
     plt.close(fig)
 
 
-def print_summary(
-    lengths: Dict[str, int],
-    standard_counts: Counter,
-    ambiguous_counts: Counter,
-    top_five: List[Tuple[str, int]],
-    output_path: str,
-) -> None:
+def print_summary(result: AnalysisResult, output_path: str) -> None:
     """Display numerical analysis results in the console."""
-    total_residues = sum(lengths.values())
-    total_standard = sum(standard_counts.values())
-    total_ambiguous = sum(ambiguous_counts.values())
-
     print("=" * 64)
     print("Protein Sequence Analysis Summary")
     print("=" * 64)
 
     print("\n1. Protein Sequence Lengths:")
-    for protein_id, length in lengths.items():
+    for protein_id, length in result.lengths.items():
         print(f"   - {protein_id}: {length} amino acids")
-    print(f"   Total sequences analysed: {len(lengths)}")
-    print(f"   Total residues: {total_residues} "
-          f"(standard: {total_standard}, ambiguous: {total_ambiguous})")
+    print(f"   Total sequences analysed: {len(result.lengths)}")
+    print(
+        f"   Total residues: {result.total_residues} "
+        f"(standard: {result.total_standard}, ambiguous: {result.total_ambiguous})"
+    )
 
-    print("\n2. Five Most Frequent Standard Amino Acids:")
-    for rank, (aa, count) in enumerate(top_five, start=1):
-        percentage = (count / total_standard * 100) if total_standard else 0.0
+    print(f"\n2. Top {len(result.top_residues)} Most Frequent Standard Amino Acids:")
+    for rank, (aa, count) in enumerate(result.top_residues, start=1):
+        percentage = (count / result.total_standard * 100) if result.total_standard else 0.0
         print(f"   {rank}. {aa}: {count} ({percentage:.2f}% of standard residues)")
 
     print("\n3. Standard Amino Acid Frequency Counts (Alphabetical):")
     for aa in sorted(STANDARD_AMINO_ACIDS):
-        print(f"   {aa}: {standard_counts.get(aa, 0)}")
+        print(f"   {aa}: {result.standard_counts.get(aa, 0)}")
 
     print("\n4. Ambiguous Residue Symbols (B, X, Z, J):")
-    if ambiguous_counts:
-        for sym in sorted(ambiguous_counts):
-            print(f"   {sym}: {ambiguous_counts[sym]}")
+    if result.ambiguous_counts:
+        for sym in sorted(result.ambiguous_counts):
+            print(f"   {sym}: {result.ambiguous_counts[sym]}")
     else:
         print("   None detected.")
 
@@ -261,9 +284,13 @@ def main() -> None:
     output_path = os.path.join(base_dir, "results", "amino_acid_distribution.png")
 
     sequences = read_fasta(fasta_path)
-    lengths, standard_counts, ambiguous_counts, top_five = analyze_sequences(sequences)
-    plot_amino_acid_distribution(standard_counts, ambiguous_counts, output_path)
-    print_summary(lengths, standard_counts, ambiguous_counts, top_five, output_path)
+    result = analyze_sequences(sequences)
+    plot_amino_acid_distribution(
+        result.standard_counts,
+        result.ambiguous_counts,
+        output_path,
+    )
+    print_summary(result, output_path)
 
 
 if __name__ == "__main__":
