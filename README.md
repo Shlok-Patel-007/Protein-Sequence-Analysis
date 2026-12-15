@@ -32,7 +32,11 @@ protein-sequence-analysis/
 ├── sequences.fasta
 ├── main.py
 ├── results/
-│   └── amino_acid_distribution.png
+│   ├── amino_acid_distribution.png
+│   └── amino_acid_summary.csv
+├── tests/
+│   └── test_main.py
+├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
@@ -52,11 +56,26 @@ pip install -r requirements.txt
 
 ### Execution
 
+Run with the default dataset (`sequences.fasta`):
+
 ```bash
 python main.py
 ```
 
+Or pass custom CLI options:
+
+```bash
+python main.py --input path/to/proteins.fasta --output results/chart.png --csv results/summary.csv --top-n 5
+```
+
+### Running Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## 6. Expected Outputs
 
-- **Console output**: Individual protein sequence lengths, the five most frequent amino acids, and complete amino acid frequency counts.
-- **Visualization**: Bar chart saved at `results/amino_acid_distribution.png`.
+- **Console output**: Per-protein sequence lengths and percentage shares, length range (`min`, `max`, `mean`), top-N most frequent standard amino acids, full alphabetical standard residue counts, and any detected ambiguous IUPAC symbols (`B`, `X`, `Z`, `J`).
+- **Visualization**: Alphabetically ordered bar chart saved at `results/amino_acid_distribution.png`.
+- **CSV Summary**: Tabular counts and percentages saved at `results/amino_acid_summary.csv`.
